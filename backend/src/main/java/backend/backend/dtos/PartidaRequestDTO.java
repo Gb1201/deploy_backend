@@ -27,6 +27,10 @@ public class PartidaRequestDTO {
     @Size(max = 150)
     private String estadio;
 
+    /** Opcional: URL (http/https) do escudo do adversario. */
+    @Size(max = 500)
+    private String escudoAdversario;
+
     public PartidaRequestDTO() {}
     public String getTipo() { return tipo; }
     public void setTipo(String tipo) { this.tipo = tipo; }
@@ -36,6 +40,8 @@ public class PartidaRequestDTO {
     public void setData(LocalDate data) { this.data = data; }
     public LocalTime getHorario() { return horario; }
     public void setHorario(LocalTime horario) { this.horario = horario; }
+    public String getEscudoAdversario() { return escudoAdversario; }
+    public void setEscudoAdversario(String escudoAdversario) { this.escudoAdversario = escudoAdversario; }
     public String getEstadio() { return estadio; }
     public void setEstadio(String estadio) { this.estadio = estadio; }
 }

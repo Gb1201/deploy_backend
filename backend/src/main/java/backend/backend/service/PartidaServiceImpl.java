@@ -145,6 +145,12 @@ public class PartidaServiceImpl implements PartidaService {
         partida.setData(dto.getData());
         partida.setHorario(dto.getHorario());
         partida.setEstadio(dto.getEstadio());
+
+        String escudo = dto.getEscudoAdversario() == null ? "" : dto.getEscudoAdversario().trim();
+        if (!escudo.isEmpty() && !escudo.matches("(?i)^https?://\\S+$")) {
+            throw new BusinessException("O escudo do adversario deve ser um link http(s) valido.");
+        }
+        partida.setEscudoAdversario(escudo.isEmpty() ? null : escudo);
     }
 
     private PartidaResponseDTO toResponseDTO(Partida p) {
@@ -159,6 +165,7 @@ public class PartidaServiceImpl implements PartidaService {
         dto.setGolsTimeCasa(p.getGolsTimeCasa());
         dto.setGolsTimeFora(p.getGolsTimeFora());
         dto.setStatus(p.getStatus());
+        dto.setEscudoAdversario(p.getEscudoAdversario());
         dto.setArtilheiros(new ArrayList<>(p.getArtilheiros()));
         return dto;
     }

@@ -49,6 +49,10 @@ public class Partida {
     @Column(name = "gols_time_fora")
     private Integer golsTimeFora;
 
+    /** URL do escudo do adversario (opcional). O escudo do Flamengo e fixo no front. */
+    @Column(name = "escudo_adversario", length = 500)
+    private String escudoAdversario;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private StatusPartida status = StatusPartida.AGENDADA;
@@ -111,6 +115,8 @@ public class Partida {
     public void setGolsTimeFora(Integer golsTimeFora) { this.golsTimeFora = golsTimeFora; }
     public StatusPartida getStatus() { return status; }
     public void setStatus(StatusPartida status) { this.status = status; }
+    public String getEscudoAdversario() { return escudoAdversario; }
+    public void setEscudoAdversario(String escudoAdversario) { this.escudoAdversario = escudoAdversario; }
     public List<String> getArtilheiros() { return artilheiros; }
     public void setArtilheiros(List<String> artilheiros) { this.artilheiros = artilheiros; }
     public List<Palpite> getPalpites() { return palpites; }

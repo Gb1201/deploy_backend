@@ -17,6 +17,7 @@ public class PartidaResponseDTO {
     private Integer golsTimeCasa;
     private Integer golsTimeFora;
     private StatusPartida status;
+    private String escudoAdversario;
     private List<String> artilheiros;
 
     public PartidaResponseDTO() {}
@@ -40,6 +41,8 @@ public class PartidaResponseDTO {
     public void setGolsTimeFora(Integer golsTimeFora) { this.golsTimeFora = golsTimeFora; }
     public StatusPartida getStatus() { return status; }
     public void setStatus(StatusPartida status) { this.status = status; }
+    public String getEscudoAdversario() { return escudoAdversario; }
+    public void setEscudoAdversario(String escudoAdversario) { this.escudoAdversario = escudoAdversario; }
     public List<String> getArtilheiros() { return artilheiros; }
     public void setArtilheiros(List<String> artilheiros) { this.artilheiros = artilheiros; }
 }
