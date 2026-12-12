@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(
@@ -41,13 +43,23 @@ public class Palpite {
     private Integer palpiteGolsFora;
 
     /**
-     * Pontuacao calculada apos encerramento:
+     * Pontuacao BASE calculada apos encerramento:
      *   3 = acertou placar exato
      *   1 = acertou gols do Flamengo
      *   0 = nao acertou nada
      */
     @Column(nullable = false)
     private int pontos = 0;
+
+    /** Ponto extra (0 ou 1) por acertar todos os autores dos gols do Flamengo. */
+    @Column(name = "pontos_extra")
+    private Integer pontosExtra = 0;
+
+    /** Palpite de quem fez os gols do Flamengo (opcional; um nome por gol). */
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "palpite_artilheiros", joinColumns = @JoinColumn(name = "palpite_id"))
+    @Column(name = "jogador", nullable = false, length = 100)
+    private List<String> artilheiros = new ArrayList<>();
 
     @Column(name = "criado_em", nullable = false, updatable = false)
     private LocalDateTime criadoEm = LocalDateTime.now();
@@ -86,6 +98,12 @@ public class Palpite {
     public void setPalpiteGolsFora(Integer v) { this.palpiteGolsFora = v; }
     public int getPontos() { return pontos; }
     public void setPontos(int pontos) { this.pontos = pontos; }
+    public int getPontosExtra() { return pontosExtra == null ? 0 : pontosExtra; }
+    public void setPontosExtra(int pontosExtra) { this.pontosExtra = pontosExtra; }
+    /** Pontos base + ponto extra de artilheiros. */
+    public int getPontosTotais() { return pontos + getPontosExtra(); }
+    public List<String> getArtilheiros() { return artilheiros; }
+    public void setArtilheiros(List<String> artilheiros) { this.artilheiros = artilheiros; }
     public LocalDateTime getCriadoEm() { return criadoEm; }
     public void setCriadoEm(LocalDateTime v) { this.criadoEm = v; }
     public LocalDateTime getCalculadoEm() { return calculadoEm; }

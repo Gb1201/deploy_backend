@@ -16,6 +16,9 @@ import backend.backend.interfaces.PartidaService;
 import backend.backend.model.Partida;
 import backend.backend.repository.PartidaRepository;
 
+import backend.backend.util.JogadoresFlamengo;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -98,6 +101,8 @@ public class PartidaServiceImpl implements PartidaService {
      *   3 pontos -> acertou o placar exato
      *   1 ponto  -> acertou apenas os gols do Flamengo
      *   0 pontos -> nao acertou nenhum criterio
+     *   +1 ponto extra -> acertou todos os autores dos gols do Flamengo
+     *                     (exige informar os artilheiros reais no resultado)
      */
     @Override
     public PartidaResponseDTO registrarResultadoEEncerrar(Long id, ResultadoRequestDTO dto) {
@@ -106,6 +111,17 @@ public class PartidaServiceImpl implements PartidaService {
         if (partida.isEncerrada()) {
             throw new BusinessException("Esta partida ja foi encerrada.");
         }
+
+        List<String> artilheiros = JogadoresFlamengo.validarENormalizar(dto.getArtilheiros());
+
+        boolean flamengoEmCasa = "Flamengo".equalsIgnoreCase(partida.getTimeCasa());
+        int golsFlamengo = flamengoEmCasa ? dto.getGolsTimeCasa() : dto.getGolsTimeFora();
+        if (!artilheiros.isEmpty() && artilheiros.size() != golsFlamengo) {
+            throw new BusinessException(
+                "A quantidade de artilheiros (" + artilheiros.size() + ") deve ser igual aos gols do Flamengo (" + golsFlamengo + ")."
+            );
+        }
+        partida.setArtilheiros(artilheiros);
 
         partida.setGolsTimeCasa(dto.getGolsTimeCasa());
         partida.setGolsTimeFora(dto.getGolsTimeFora());
@@ -143,6 +159,7 @@ public class PartidaServiceImpl implements PartidaService {
         dto.setGolsTimeCasa(p.getGolsTimeCasa());
         dto.setGolsTimeFora(p.getGolsTimeFora());
         dto.setStatus(p.getStatus());
+        dto.setArtilheiros(new ArrayList<>(p.getArtilheiros()));
         return dto;
     }
 }

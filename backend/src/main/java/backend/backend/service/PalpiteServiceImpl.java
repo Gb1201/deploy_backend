@@ -17,7 +17,10 @@ import backend.backend.repository.PalpiteRepository;
 import backend.backend.repository.ParticipanteRepository;
 import backend.backend.repository.PartidaRepository;
 
+import backend.backend.util.JogadoresFlamengo;
+
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -58,6 +61,15 @@ public class PalpiteServiceImpl implements PalpiteService {
         }
 
         Palpite palpite = new Palpite(participante, partida, dto.getPalpiteGolsCasa(), dto.getPalpiteGolsFora());
+
+        List<String> artilheiros = JogadoresFlamengo.validarENormalizar(dto.getArtilheiros());
+        if (!artilheiros.isEmpty() && artilheiros.size() != palpite.getPalpiteGolsFlamengo()) {
+            throw new BusinessException(
+                "Informe um jogador para cada gol do Flamengo palpitado (" + palpite.getPalpiteGolsFlamengo()
+                + "), ou deixe os artilheiros em branco."
+            );
+        }
+        palpite.setArtilheiros(artilheiros);
         return toResponseDTO(palpiteRepository.save(palpite));
     }
 
@@ -95,6 +107,11 @@ public class PalpiteServiceImpl implements PalpiteService {
      *
      * O Flamengo e sempre o time de referencia para a regra do 1 ponto,
      * independentemente de ser mandante ou visitante.
+     *
+     * PONTO EXTRA: se o participante informou quem fez os gols do Flamengo e acertou
+     * TODOS os autores (ordem irrelevante, repeticoes contam), ganha +1 ponto, somado
+     * aos pontos base. Exige que o resultado tenha os artilheiros registrados e que o
+     * Flamengo tenha marcado ao menos um gol.
      * =========================================================================
      */
     @Override
@@ -114,6 +131,7 @@ public class PalpiteServiceImpl implements PalpiteService {
 
         for (Palpite palpite : palpites) {
             palpite.setPontos(calcularPontos(palpite, golsCasaReal, golsForaReal, golsFlamengoReal));
+            palpite.setPontosExtra(calcularPontoExtra(palpite, partida, golsFlamengoReal));
             palpite.setCalculadoEm(LocalDateTime.now());
         }
 
@@ -151,6 +169,18 @@ public class PalpiteServiceImpl implements PalpiteService {
         return 0;
     }
 
+    /** 1 se acertou todos os autores dos gols do Flamengo; 0 caso contrario. */
+    private int calcularPontoExtra(Palpite palpite, Partida partida, int golsFlamengoReal) {
+        List<String> reais = partida.getArtilheiros();
+        List<String> palpitados = palpite.getArtilheiros();
+
+        if (golsFlamengoReal == 0) return 0;
+        if (reais == null || reais.isEmpty()) return 0;
+        if (palpitados == null || palpitados.isEmpty()) return 0;
+
+        return JogadoresFlamengo.mesmosArtilheiros(palpitados, reais) ? 1 : 0;
+    }
+
     private PalpiteResponseDTO toResponseDTO(Palpite p) {
         PalpiteResponseDTO dto = new PalpiteResponseDTO();
         dto.setId(p.getId());
@@ -162,7 +192,10 @@ public class PalpiteServiceImpl implements PalpiteService {
         dto.setPalpiteGolsFora(p.getPalpiteGolsFora());
         dto.setPalpiteGolsFlamengo(p.getPalpiteGolsFlamengo());
         dto.setPalpiteGolsAdversario(p.getPalpiteGolsAdversario());
-        dto.setPontos(p.getPontos());
+        dto.setPontos(p.getPontosTotais());
+        dto.setPontosBase(p.getPontos());
+        dto.setPontosExtra(p.getPontosExtra());
+        dto.setArtilheiros(new ArrayList<>(p.getArtilheiros()));
         dto.setCriadoEm(p.getCriadoEm());
         dto.setCalculadoEm(p.getCalculadoEm());
         return dto;

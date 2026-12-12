@@ -48,7 +48,7 @@ public class Participante {
     public String getNomeCompleto() { return nome + " " + sobrenome; }
 
     public int getTotalPontos() {
-        return palpites.stream().mapToInt(Palpite::getPontos).sum();
+        return palpites.stream().mapToInt(Palpite::getPontosTotais).sum();
     }
 
     public long getTotalVitorias() {

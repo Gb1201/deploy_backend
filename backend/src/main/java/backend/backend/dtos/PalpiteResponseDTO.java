@@ -2,6 +2,7 @@ package backend.backend.dtos;
 
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class PalpiteResponseDTO {
     private Long id;
@@ -13,7 +14,11 @@ public class PalpiteResponseDTO {
     private Integer palpiteGolsFora;
     private Integer palpiteGolsFlamengo;
     private Integer palpiteGolsAdversario;
+    /** Total = pontosBase + pontosExtra. */
     private int pontos;
+    private int pontosBase;
+    private int pontosExtra;
+    private List<String> artilheiros;
     private LocalDateTime criadoEm;
     private LocalDateTime calculadoEm;
 
@@ -38,6 +43,12 @@ public class PalpiteResponseDTO {
     public void setPalpiteGolsAdversario(Integer v) { this.palpiteGolsAdversario = v; }
     public int getPontos() { return pontos; }
     public void setPontos(int pontos) { this.pontos = pontos; }
+    public int getPontosBase() { return pontosBase; }
+    public void setPontosBase(int pontosBase) { this.pontosBase = pontosBase; }
+    public int getPontosExtra() { return pontosExtra; }
+    public void setPontosExtra(int pontosExtra) { this.pontosExtra = pontosExtra; }
+    public List<String> getArtilheiros() { return artilheiros; }
+    public void setArtilheiros(List<String> artilheiros) { this.artilheiros = artilheiros; }
     public LocalDateTime getCriadoEm() { return criadoEm; }
     public void setCriadoEm(LocalDateTime v) { this.criadoEm = v; }
     public LocalDateTime getCalculadoEm() { return calculadoEm; }

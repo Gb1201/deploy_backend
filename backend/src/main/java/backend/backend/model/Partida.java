@@ -53,6 +53,12 @@ public class Partida {
     @Column(nullable = false, length = 20)
     private StatusPartida status = StatusPartida.AGENDADA;
 
+    /** Autores dos gols do Flamengo no resultado real (um nome por gol; "Gol contra" quando aplicavel). */
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "partida_artilheiros", joinColumns = @JoinColumn(name = "partida_id"))
+    @Column(name = "jogador", nullable = false, length = 100)
+    private List<String> artilheiros = new ArrayList<>();
+
     @OneToMany(mappedBy = "partida", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Palpite> palpites = new ArrayList<>();
 
@@ -105,6 +111,8 @@ public class Partida {
     public void setGolsTimeFora(Integer golsTimeFora) { this.golsTimeFora = golsTimeFora; }
     public StatusPartida getStatus() { return status; }
     public void setStatus(StatusPartida status) { this.status = status; }
+    public List<String> getArtilheiros() { return artilheiros; }
+    public void setArtilheiros(List<String> artilheiros) { this.artilheiros = artilheiros; }
     public List<Palpite> getPalpites() { return palpites; }
     public void setPalpites(List<Palpite> palpites) { this.palpites = palpites; }
 }
