@@ -55,6 +55,13 @@ public class Palpite {
     @Column(name = "pontos_extra")
     private Integer pontosExtra = 0;
 
+    /**
+     * Quando true, o ponto extra foi definido manualmente (ajuste do administrador)
+     * e NAO e sobrescrito pelo recalculo automatico de pontuacoes.
+     */
+    @Column(name = "ponto_extra_manual")
+    private Boolean pontosExtraManual = false;
+
     /** Palpite de quem fez os gols do Flamengo (opcional; um nome por gol). */
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "palpite_artilheiros", joinColumns = @JoinColumn(name = "palpite_id"))
@@ -100,6 +107,8 @@ public class Palpite {
     public void setPontos(int pontos) { this.pontos = pontos; }
     public int getPontosExtra() { return pontosExtra == null ? 0 : pontosExtra; }
     public void setPontosExtra(int pontosExtra) { this.pontosExtra = pontosExtra; }
+    public boolean isPontosExtraManual() { return Boolean.TRUE.equals(pontosExtraManual); }
+    public void setPontosExtraManual(boolean v) { this.pontosExtraManual = v; }
     /** Pontos base + ponto extra de artilheiros. */
     public int getPontosTotais() { return pontos + getPontosExtra(); }
     public List<String> getArtilheiros() { return artilheiros; }

@@ -18,6 +18,8 @@ public class PalpiteResponseDTO {
     private int pontos;
     private int pontosBase;
     private int pontosExtra;
+    /** true quando o ponto extra foi ajustado manualmente. */
+    private boolean pontosExtraManual;
     private List<String> artilheiros;
     private LocalDateTime criadoEm;
     private LocalDateTime calculadoEm;
@@ -47,6 +49,8 @@ public class PalpiteResponseDTO {
     public void setPontosBase(int pontosBase) { this.pontosBase = pontosBase; }
     public int getPontosExtra() { return pontosExtra; }
     public void setPontosExtra(int pontosExtra) { this.pontosExtra = pontosExtra; }
+    public boolean isPontosExtraManual() { return pontosExtraManual; }
+    public void setPontosExtraManual(boolean v) { this.pontosExtraManual = v; }
     public List<String> getArtilheiros() { return artilheiros; }
     public void setArtilheiros(List<String> artilheiros) { this.artilheiros = artilheiros; }
     public LocalDateTime getCriadoEm() { return criadoEm; }

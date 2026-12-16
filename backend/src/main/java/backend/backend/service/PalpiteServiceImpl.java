@@ -6,6 +6,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import backend.backend.dtos.PalpiteRequestDTO;
 import backend.backend.dtos.PalpiteResponseDTO;
+import backend.backend.dtos.PalpiteUpdateRequestDTO;
+import backend.backend.dtos.PontoExtraRequestDTO;
 import backend.backend.enums.StatusPartida;
 import backend.backend.exception.BusinessException;
 import backend.backend.exception.ResourceNotFoundException;
@@ -73,6 +75,67 @@ public class PalpiteServiceImpl implements PalpiteService {
         return toResponseDTO(palpiteRepository.save(palpite));
     }
 
+    /**
+     * Edita o placar e os artilheiros de um palpite existente.
+     * Se a partida ja estiver encerrada, os pontos do palpite sao recalculados.
+     */
+    @Override
+    public PalpiteResponseDTO atualizar(Long id, PalpiteUpdateRequestDTO dto) {
+        Palpite palpite = findOrThrow(id);
+        Partida partida = palpite.getPartida();
+
+        if (partida.getStatus() == StatusPartida.CANCELADA) {
+            throw new BusinessException("Nao e possivel editar palpite de partida cancelada.");
+        }
+
+        palpite.setPalpiteGolsCasa(dto.getPalpiteGolsCasa());
+        palpite.setPalpiteGolsFora(dto.getPalpiteGolsFora());
+
+        List<String> artilheiros = JogadoresFlamengo.validarENormalizar(dto.getArtilheiros());
+        if (!artilheiros.isEmpty() && artilheiros.size() != palpite.getPalpiteGolsFlamengo()) {
+            throw new BusinessException(
+                "Informe um jogador para cada gol do Flamengo palpitado (" + palpite.getPalpiteGolsFlamengo()
+                + "), ou deixe os artilheiros em branco."
+            );
+        }
+        palpite.getArtilheiros().clear();
+        palpite.getArtilheiros().addAll(artilheiros);
+
+        if (partida.isEncerrada() && partida.temResultado()) {
+            recalcular(palpite, partida);
+        }
+        return toResponseDTO(palpiteRepository.save(palpite));
+    }
+
+    /**
+     * Ajusta o ponto extra de um palpite.
+     *   pontosExtra 0/1 -> valor manual (so apos o encerramento da partida); nao e sobrescrito por recalculos.
+     *   pontosExtra null -> volta ao calculo automatico baseado nos artilheiros.
+     */
+    @Override
+    public PalpiteResponseDTO atualizarPontoExtra(Long id, PontoExtraRequestDTO dto) {
+        Palpite palpite = findOrThrow(id);
+        Partida partida = palpite.getPartida();
+
+        if (dto.getPontosExtra() == null) {
+            palpite.setPontosExtraManual(false);
+            if (partida.isEncerrada() && partida.temResultado()) {
+                palpite.setPontosExtra(calcularPontoExtra(palpite, partida, partida.getGolsFlamengo()));
+                palpite.setCalculadoEm(LocalDateTime.now());
+            } else {
+                palpite.setPontosExtra(0);
+            }
+        } else {
+            if (!partida.isEncerrada()) {
+                throw new BusinessException("O ponto extra so pode ser ajustado apos o encerramento da partida.");
+            }
+            palpite.setPontosExtra(dto.getPontosExtra());
+            palpite.setPontosExtraManual(true);
+            palpite.setCalculadoEm(LocalDateTime.now());
+        }
+        return toResponseDTO(palpiteRepository.save(palpite));
+    }
+
     @Override
     @Transactional(readOnly = true)
     public PalpiteResponseDTO buscarPorId(Long id) {
@@ -123,19 +186,30 @@ public class PalpiteServiceImpl implements PalpiteService {
             throw new BusinessException("A partida ainda nao tem resultado registrado.");
         }
 
+        List<Palpite> palpites = palpiteRepository.findByPartida(partida);
+        palpites.forEach(palpite -> recalcular(palpite, partida));
+        palpiteRepository.saveAll(palpites);
+    }
+
+    /**
+     * Recalcula pontos base e ponto extra de um palpite com base no resultado real.
+     * O ponto extra ajustado manualmente e preservado.
+     */
+    private void recalcular(Palpite palpite, Partida partida) {
         int golsCasaReal = partida.getGolsTimeCasa();
         int golsForaReal = partida.getGolsTimeFora();
         int golsFlamengoReal = partida.getGolsFlamengo();
 
-        List<Palpite> palpites = palpiteRepository.findByPartida(partida);
-
-        for (Palpite palpite : palpites) {
-            palpite.setPontos(calcularPontos(palpite, golsCasaReal, golsForaReal, golsFlamengoReal));
+        palpite.setPontos(calcularPontos(palpite, golsCasaReal, golsForaReal, golsFlamengoReal));
+        if (!palpite.isPontosExtraManual()) {
             palpite.setPontosExtra(calcularPontoExtra(palpite, partida, golsFlamengoReal));
-            palpite.setCalculadoEm(LocalDateTime.now());
         }
+        palpite.setCalculadoEm(LocalDateTime.now());
+    }
 
-        palpiteRepository.saveAll(palpites);
+    private Palpite findOrThrow(Long id) {
+        return palpiteRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Palpite", id));
     }
 
     /**
@@ -195,6 +269,7 @@ public class PalpiteServiceImpl implements PalpiteService {
         dto.setPontos(p.getPontosTotais());
         dto.setPontosBase(p.getPontos());
         dto.setPontosExtra(p.getPontosExtra());
+        dto.setPontosExtraManual(p.isPontosExtraManual());
         dto.setArtilheiros(new ArrayList<>(p.getArtilheiros()));
         dto.setCriadoEm(p.getCriadoEm());
         dto.setCalculadoEm(p.getCalculadoEm());

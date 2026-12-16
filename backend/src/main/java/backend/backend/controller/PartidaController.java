@@ -31,6 +31,12 @@ public class PartidaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(partidaService.cadastrar(dto));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<PartidaResponseDTO> atualizar(
+            @PathVariable Long id, @Valid @RequestBody PartidaRequestDTO dto) {
+        return ResponseEntity.ok(partidaService.atualizar(id, dto));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<PartidaResponseDTO> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.ok(partidaService.buscarPorId(id));
@@ -60,5 +66,12 @@ public class PartidaController {
     public ResponseEntity<PartidaResponseDTO> registrarResultado(
             @PathVariable Long id, @Valid @RequestBody ResultadoRequestDTO dto) {
         return ResponseEntity.ok(partidaService.registrarResultadoEEncerrar(id, dto));
+    }
+
+    /** Corrige o resultado de uma partida ja encerrada e recalcula as pontuacoes. */
+    @PutMapping("/{id}/resultado")
+    public ResponseEntity<PartidaResponseDTO> corrigirResultado(
+            @PathVariable Long id, @Valid @RequestBody ResultadoRequestDTO dto) {
+        return ResponseEntity.ok(partidaService.corrigirResultado(id, dto));
     }
 }

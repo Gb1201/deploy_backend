@@ -43,6 +43,27 @@ public class PartidaServiceImpl implements PartidaService {
         return toResponseDTO(partidaRepository.save(partida));
     }
 
+    /**
+     * Edita os dados de uma partida (adversario, data, horario, estadio, escudo).
+     * O tipo (Casa/Fora) so pode mudar enquanto a partida nao tiver palpites nem resultado,
+     * pois inverteria o significado dos placares ja registrados.
+     */
+    @Override
+    public PartidaResponseDTO atualizar(Long id, PartidaRequestDTO dto) {
+        Partida partida = findOrThrow(id);
+
+        boolean estavaEmCasa = "Flamengo".equalsIgnoreCase(partida.getTimeCasa());
+        boolean ficaraEmCasa = "Casa".equalsIgnoreCase(dto.getTipo());
+        if (estavaEmCasa != ficaraEmCasa && (partida.temResultado() || !partida.getPalpites().isEmpty())) {
+            throw new BusinessException(
+                "Nao e possivel trocar Casa/Fora de uma partida que ja tem palpites ou resultado."
+            );
+        }
+
+        preencherPartida(partida, dto);
+        return toResponseDTO(partidaRepository.save(partida));
+    }
+
     @Override
     @Transactional(readOnly = true)
     public PartidaResponseDTO buscarPorId(Long id) {
@@ -112,6 +133,37 @@ public class PartidaServiceImpl implements PartidaService {
             throw new BusinessException("Esta partida ja foi encerrada.");
         }
 
+        aplicarResultado(partida, dto);
+        partida.setStatus(StatusPartida.ENCERRADA);
+        Partida salva = partidaRepository.save(partida);
+
+        palpiteService.calcularPontuacoes(salva.getId());
+
+        return toResponseDTO(salva);
+    }
+
+    /**
+     * Corrige o placar/artilheiros de uma partida JA encerrada e recalcula as pontuacoes.
+     * Pontos extras ajustados manualmente sao preservados.
+     */
+    @Override
+    public PartidaResponseDTO corrigirResultado(Long id, ResultadoRequestDTO dto) {
+        Partida partida = findOrThrow(id);
+
+        if (!partida.isEncerrada()) {
+            throw new BusinessException("A partida ainda nao foi encerrada. Registre o resultado primeiro.");
+        }
+
+        aplicarResultado(partida, dto);
+        Partida salva = partidaRepository.save(partida);
+
+        palpiteService.calcularPontuacoes(salva.getId());
+
+        return toResponseDTO(salva);
+    }
+
+    /** Valida e grava placar + artilheiros reais na partida (sem alterar status). */
+    private void aplicarResultado(Partida partida, ResultadoRequestDTO dto) {
         List<String> artilheiros = JogadoresFlamengo.validarENormalizar(dto.getArtilheiros());
 
         boolean flamengoEmCasa = "Flamengo".equalsIgnoreCase(partida.getTimeCasa());
@@ -121,16 +173,11 @@ public class PartidaServiceImpl implements PartidaService {
                 "A quantidade de artilheiros (" + artilheiros.size() + ") deve ser igual aos gols do Flamengo (" + golsFlamengo + ")."
             );
         }
-        partida.setArtilheiros(artilheiros);
+        partida.getArtilheiros().clear();
+        partida.getArtilheiros().addAll(artilheiros);
 
         partida.setGolsTimeCasa(dto.getGolsTimeCasa());
         partida.setGolsTimeFora(dto.getGolsTimeFora());
-        partida.setStatus(StatusPartida.ENCERRADA);
-        Partida salva = partidaRepository.save(partida);
-
-        palpiteService.calcularPontuacoes(salva.getId());
-
-        return toResponseDTO(salva);
     }
 
     private Partida findOrThrow(Long id) {
